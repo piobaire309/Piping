@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bagpipe Rhythm Trainer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --text: #1a1a18;
+    --text2: #5a5a55;
+    --text3: #8a8a84;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --green: #1D9E75;
+    --amber: #BA7517;
+    --red: #A32D2D;
+    --blue: #185FA5;
+    --green-bg: #EAF3DE;
+    --amber-bg: #FAEEDA;
+    --red-bg: #FCEBEB;
+    --blue-bg: #E6F1FB;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110;
+      --surface: #1c1c1a;
+      --surface2: #252523;
+      --border: rgba(255,255,255,0.10);
+      --border2: rgba(255,255,255,0.20);
+      --text: #f0efe9;
+      --text2: #a0a09a;
+      --text3: #6a6a64;
+      --green: #5DCAA5;
+      --amber: #EF9F27;
+      --red: #F09595;
+      --blue: #85B7EB;
+      --green-bg: #085041;
+      --amber-bg: #633806;
+      --red-bg: #501313;
+      --blue-bg: #042C53;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: var(--blue-bg);
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  header h1 { font-size: 17px; font-weight: 600; color: var(--text); }
+  header p { font-size: 13px; color: var(--text2); }
+
+  .main { max-width: 700px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 1rem;
+  }
+
+  label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 4px; }
+
+  input[type=text], input[type=number] {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 15px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+  }
+  input[type=text]:focus, input[type=number]:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(24,95,165,0.15);
+  }
+
+  .row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .row label { margin: 0; white-space: nowrap; min-width: 50px; }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+    min-width: 100px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    border: 2px solid var(--surface);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    border: 2px solid var(--surface);
+  }
+
+  .bpm-val { font-size: 17px; font-weight: 600; min-width: 56px; text-align: right; color: var(--text); }
+
+  .beat-dots { display: flex; gap: 8px; margin: 10px 0 4px; flex-wrap: wrap; }
+  .beat-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    transition: background 0.05s, transform 0.05s;
+  }
+  .beat-dot.accent { border-color: var(--text2); }
+  .beat-dot.active { background: var(--blue); transform: scale(1.15); }
+  .beat-dot.accent.active { background: var(--green); }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; }
+
+  button {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 16px;
+    font-size: 14px; font-weight: 500;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.1s, transform 0.1s;
+    white-space: nowrap;
+  }
+  button:hover { background: var(--surface2); }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
+
+  button.primary { background: var(--blue-bg); color: var(--blue); border-color: var(--blue); }
+  button.danger { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+  button.success { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  button.warning { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
+
+  .status {
+    font-size: 13px; color: var(--text2);
+    margin-top: 10px; min-height: 18px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .status.recording { color: var(--red); }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+  .metric { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 14px; }
+  .metric-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 600; color: var(--text); }
+  .metric-value.good { color: var(--green); }
+  .metric-value.ok { color: var(--amber); }
+  .metric-value.poor { color: var(--red); }
+
+  .score-bar-wrap { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin-bottom: 1.25rem; }
+  .score-bar { height: 100%; border-radius: 3px; transition: width 0.6s ease, background 0.6s ease; }
+
+  canvas { display: block; width: 100%; border-radius: 4px; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text2); margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 1rem; }
+  .tab {
+    padding: 6px 14px; font-size: 13px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    background: transparent;
+    color: var(--text2);
+    font-weight: 400;
+  }
+  .tab.active { background: var(--surface2); color: var(--text); border-color: var(--border2); font-weight: 500; }
+
+  .history-section { margin-top: 1rem; }
+  .history-chart { display: flex; gap: 5px; align-items: flex-end; height: 80px; }
+  .h-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; justify-content: flex-end; }
+  .h-bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 4px; transition: height 0.3s; }
+  .h-label { font-size: 10px; color: var(--text3); }
+  .h-date { font-size: 10px; color: var(--text3); writing-mode: vertical-rl; transform: rotate(180deg); height: 36px; }
+
+  .session-list { margin-top: 1rem; }
+  .session-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+  .session-row:last-child { border-bottom: none; }
+  .session-score { font-weight: 600; min-width: 36px; text-align: right; }
+
+  .tip {
+    background: var(--blue-bg);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 1rem;
+    line-height: 1.5;
+  }
+
+  #analysis-card { display: none; }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text3);
+    padding: 2rem 1rem;
+  }
+
+  @media (max-width: 480px) {
+    header { padding: 0.85rem 1rem; }
+    .main { padding: 1rem 0.75rem 4rem; }
+    .card { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎵</div>
+  <div>
+    <h1>Bagpipe Rhythm Trainer</h1>
+    <p>Play to the beat — see how accurate you are</p>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- Student -->
+  <div class="card">
+    <div class="card-title">Student</div>
+    <label for="student-name">Name</label>
+    <input type="text" id="student-name" placeholder="Enter student name…" autocomplete="name">
+  </div>
+
+  <!-- Metronome -->
+  <div class="card">
+    <div class="card-title">Metronome</div>
+    <div class="row">
+      <label>BPM</label>
+      <input type="range" id="bpm-slider" min="40" max="200" value="80" step="1">
+      <span class="bpm-val" id="bpm-display">80</span>
+    </div>
+    <div class="row">
+      <label>Beats</label>
+      <input type="range" id="beats-slider" min="2" max="8" value="4" step="1">
+      <span class="bpm-val" id="beats-display">4 / 4</span>
+    </div>
+    <div class="beat-dots" id="beat-dots"></div>
+    <div class="btn-row">
+      <button class="primary" id="metro-btn" onclick="toggleMetronome()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polygon points="3,1 13,7 3,13" fill="currentColor"/></svg>
+        <span id="metro-label">Start metronome</span>
+      </button>
+      <button onclick="tapTempo()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="7" r="2" fill="currentColor"/></svg>
+        Tap tempo
+      </button>
+    </div>
+  </div>
+
+  <!-- Recording -->
+  <div class="card">
+    <div class="card-title">Recording</div>
+    <div class="btn-row">
+      <button class="danger" id="rec-btn" onclick="toggleRecord()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="4" fill="currentColor"/><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span id="rec-label">Start recording</span>
+      </button>
+      <button id="play-btn" onclick="togglePlayback()" disabled>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polygon points="2,1 13,7 2,13" fill="currentColor"/></svg>
+        <span id="play-label">Play back</span>
+      </button>
+      <button class="success" id="analyze-btn" onclick="analyzeRhythm()" disabled>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="8" width="3" height="5" fill="currentColor"/><rect x="5.5" y="5" width="3" height="8" fill="currentColor"/><rect x="10" y="2" width="3" height="11" fill="currentColor"/></svg>
+        Analyze
+      </button>
+    </div>
+    <div class="status" id="status-msg">Start the metronome, then record your playing.</div>
+  </div>
+
+  <!-- Analysis -->
+  <div class="card" id="analysis-card">
+    <div class="card-title">Analysis</div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('timing')" id="tab-timing">Beat timing</button>
+      <button class="tab" onclick="switchTab('history')" id="tab-history">Score history</button>
+    </div>
+
+    <div id="view-timing">
+      <div class="metrics" id="metrics-row">
+        <div class="metric"><div class="metric-label">Accuracy score</div><div class="metric-value" id="score-val">—</div></div>
+        <div class="metric"><div class="metric-label">Avg offset</div><div class="metric-value" id="avg-offset">—</div></div>
+        <div class="metric"><div class="metric-label">Ahead beats</div><div class="metric-value" id="ahead-val">—</div></div>
+        <div class="metric"><div class="metric-label">Behind beats</div><div class="metric-value" id="behind-val">—</div></div>
+      </div>
+      <div class="score-bar-wrap"><div class="score-bar" id="score-bar" style="width:0%"></div></div>
+
+      <canvas id="timeline-canvas" height="160"></canvas>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#185FA5"></div>On beat (≤20%)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#BA7517"></div>Slightly off</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#A32D2D"></div>Off beat</div>
+      </div>
+      <div class="tip" id="feedback-tip"></div>
+      <div class="btn-row" style="margin-top:1rem">
+        <button onclick="exportReport()" class="warning">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v8M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export report
+        </button>
+      </div>
+    </div>
+
+    <div id="view-history" style="display:none">
+      <div class="history-chart" id="history-chart"></div>
+      <div class="session-list" id="session-list"></div>
+      <div class="btn-row" style="margin-top:1rem">
+        <button onclick="exportReport()" class="warning">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v8M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export report
+        </button>
+        <button onclick="clearHistory()" style="color:var(--red);border-color:var(--red)">Clear history</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Bagpipe Rhythm Trainer &mdash; works entirely in your browser, no data is sent anywhere.</footer>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+let audioCtx = null;
+let metroPlaying = false;
+let nextBeatTime = 0;
+let currentBeat = 0;
+let beatsPerBar = 4;
+let bpm = 80;
+let schedulerTimer = null;
+let beatTimestamps = [];   // ctx time of each scheduled click
+let recordingStartCtxTime = null;
+
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingBlob = null;
+let isRecording = false;
+let isPlaying = false;
+let playbackAudio = null;
+
+let tapTimes = [];
+let lastTap = 0;
+
+let analysisData = null;
+let scoreHistory = [];
+
+// ── Audio context ──────────────────────────────────────────────────────
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+// ── Metronome ──────────────────────────────────────────────────────────
+function clickSound(time, accent) {
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.frequency.value = accent ? 1300 : 950;
+  gain.gain.setValueAtTime(accent ? 0.6 : 0.38, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+  osc.start(time); osc.stop(time + 0.07);
+
+  if (isRecording && recordingStartCtxTime !== null) {
+    const offsetMs = (time - recordingStartCtxTime) * 1000;
+    if (offsetMs >= 0) beatTimestamps.push(offsetMs);
+  }
+}
+
+function scheduler() {
+  const ctx = getCtx();
+  while (nextBeatTime < ctx.currentTime + 0.18) {
+    clickSound(nextBeatTime, currentBeat === 0);
+    highlightBeatAt(currentBeat);
+    currentBeat = (currentBeat + 1) % beatsPerBar;
+    nextBeatTime += 60 / bpm;
+  }
+}
+
+function highlightBeatAt(b) {
+  document.querySelectorAll('.beat-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === b);
+  });
+}
+
+function toggleMetronome() {
+  if (metroPlaying) {
+    clearInterval(schedulerTimer);
+    metroPlaying = false;
+    document.getElementById('metro-label').textContent = 'Start metronome';
+    document.getElementById('metro-btn').className = 'primary';
+    document.querySelectorAll('.beat-dot').forEach(d => d.classList.remove('active'));
+  } else {
+    const ctx = getCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    nextBeatTime = ctx.currentTime + 0.05;
+    currentBeat = 0;
+    beatTimestamps = [];
+    schedulerTimer = setInterval(scheduler, 25);
+    metroPlaying = true;
+    document.getElementById('metro-label').textContent = 'Stop metronome';
+  }
+}
+
+// ── Sliders ────────────────────────────────────────────────────────────
+document.getElementById('bpm-slider').addEventListener('input', e => {
+  bpm = +e.target.value;
+  document.getElementById('bpm-display').textContent = bpm;
+});
+document.getElementById('beats-slider').addEventListener('input', e => {
+  beatsPerBar = +e.target.value;
+  document.getElementById('beats-display').textContent = beatsPerBar + ' / 4';
+  buildDots();
+  currentBeat = 0;
+});
+
+function buildDots() {
+  const row = document.getElementById('beat-dots');
+  row.innerHTML = '';
+  for (let i = 0; i < beatsPerBar; i++) {
+    const d = document.createElement('div');
+    d.className = 'beat-dot' + (i === 0 ? ' accent' : '');
+    row.appendChild(d);
+  }
+}
+buildDots();
+
+// ── Tap tempo ─────────────────────────────────────────────────────────
+function tapTempo() {
+  const now = performance.now();
+  if (now - lastTap > 2500) tapTimes = [];
+  tapTimes.push(now); lastTap = now;
+  if (tapTimes.length > 1) {
+    const diffs = [];
+    for (let i = 1; i < tapTimes.length; i++) diffs.push(tapTimes[i] - tapTimes[i-1]);
+    const avg = diffs.reduce((a,b) => a+b, 0) / diffs.length;
+    bpm = Math.max(40, Math.min(200, Math.round(60000 / avg)));
+    document.getElementById('bpm-slider').value = bpm;
+    document.getElementById('bpm-display').textContent = bpm;
+    setStatus('Tap tempo set to ' + bpm + ' BPM');
+  }
+}
+
+// ── Recording ─────────────────────────────────────────────────────────
+function setStatus(msg, type) {
+  const el = document.getElementById('status-msg');
+  el.className = 'status' + (type ? ' ' + type : '');
+  if (type === 'recording') {
+    el.innerHTML = '<div class="pulse"></div>' + msg;
+  } else {
+    el.textContent = msg;
+  }
+}
+
+async function toggleRecord() {
+  if (isRecording) {
+    mediaRecorder.stop();
+    isRecording = false;
+    document.getElementById('rec-btn').className = 'danger';
+    document.getElementById('rec-label').textContent = 'Start recording';
+    setStatus('Recording saved. Press Analyze to check your timing.');
+    document.getElementById('analyze-btn').disabled = false;
+  } else {
+    if (!metroPlaying) { setStatus('Please start the metronome first.'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      recordedChunks = [];
+      beatTimestamps = [];
+      const ctx = getCtx();
+      recordingStartCtxTime = ctx.currentTime;
+
+      const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? { mimeType: 'audio/webm;codecs=opus' }
+        : {};
+      mediaRecorder = new MediaRecorder(stream, options);
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        recordingBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+        document.getElementById('play-btn').disabled = false;
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start(100);
+      isRecording = true;
+      document.getElementById('rec-btn').className = 'danger';
+      document.getElementById('rec-label').textContent = 'Stop recording';
+      setStatus('Recording in progress — play along with the metronome…', 'recording');
+    } catch(e) {
+      setStatus('Microphone access denied. Please allow microphone access in your browser and try again.');
+    }
+  }
+}
+
+function togglePlayback() {
+  if (isPlaying) {
+    if (playbackAudio) { playbackAudio.pause(); playbackAudio = null; }
+    isPlaying = false;
+    document.getElementById('play-label').textContent = 'Play back';
+    document.getElementById('play-btn').className = '';
+  } else {
+    if (!recordingBlob) return;
+    const url = URL.createObjectURL(recordingBlob);
+    playbackAudio = new Audio(url);
+    playbackAudio.play();
+    isPlaying = true;
+    document.getElementById('play-label').textContent = 'Stop playback';
+    document.getElementById('play-btn').className = 'primary';
+    playbackAudio.onended = () => {
+      isPlaying = false;
+      document.getElementById('play-label').textContent = 'Play back';
+      document.getElementById('play-btn').className = '';
+    };
+  }
+}
+
+// ── Analysis ──────────────────────────────────────────────────────────
+async function analyzeRhythm() {
+  if (!recordingBlob) { setStatus('Nothing recorded yet.'); return; }
+  setStatus('Analyzing audio…');
+
+  const ctx = getCtx();
+  let arrayBuf;
+  try { arrayBuf = await recordingBlob.arrayBuffer(); }
+  catch(e) { setStatus('Could not read recording.'); return; }
+
+  let audioBuffer;
+  try { audioBuffer = await ctx.decodeAudioData(arrayBuf); }
+  catch(e) { setStatus('Could not decode audio — try a shorter recording.'); return; }
+
+  // Onset detection via spectral flux
+  const data = audioBuffer.getChannelData(0);
+  const sr = audioBuffer.sampleRate;
+  const winSize = Math.round(sr * 0.012);
+  const hopSize = Math.round(sr * 0.006);
+
+  const energyCurve = [];
+  for (let i = 0; i + winSize < data.length; i += hopSize) {
+    let e = 0;
+    for (let j = 0; j < winSize; j++) e += data[i+j] * data[i+j];
+    energyCurve.push(e / winSize);
+  }
+
+  const flux = [0];
+  for (let i = 1; i < energyCurve.length; i++)
+    flux.push(Math.max(0, energyCurve[i] - energyCurve[i-1]));
+
+  const mean = flux.reduce((a,b)=>a+b,0) / flux.length;
+  const variance = flux.map(x=>(x-mean)**2).reduce((a,b)=>a+b,0) / flux.length;
+  const std = Math.sqrt(variance);
+  const threshold = mean + std * 1.15;
+
+  const minGapFrames = Math.round(0.12 / (hopSize / sr));
+  const onsets = [];
+  let lastFrame = -999;
+  for (let i = 1; i < flux.length - 1; i++) {
+    if (flux[i] > threshold && flux[i] >= flux[i-1] && flux[i] > flux[i+1] && i - lastFrame > minGapFrames) {
+      onsets.push((i * hopSize / sr) * 1000);
+      lastFrame = i;
+    }
+  }
+
+  if (onsets.length < 3) {
+    setStatus('Not enough note onsets detected (' + onsets.length + '). Try playing more notes, or check that your microphone is working.');
+    return;
+  }
+
+  if (beatTimestamps.length < 2) {
+    setStatus('Beat tracking lost. Please restart the metronome before recording.');
+    return;
+  }
+
+  const beatPeriodMs = (60 / bpm) * 1000;
+  const firstBeat = beatTimestamps[0];
+  const onsetData = [];
+
+  for (const onset of onsets) {
+    const rel = onset - firstBeat;
+    const nearIdx = Math.round(rel / beatPeriodMs);
+    if (nearIdx < 0) continue;
+    const nearTime = nearIdx * beatPeriodMs;
+    let offset = rel - nearTime;
+    // wrap to [-half, +half]
+    if (offset > beatPeriodMs / 2) offset -= beatPeriodMs;
+    if (offset < -beatPeriodMs / 2) offset += beatPeriodMs;
+    onsetData.push({ onset, beatNum: nearIdx, offset });
+  }
+
+  if (!onsetData.length) { setStatus('Could not map onsets to beats.'); return; }
+
+  const offsets = onsetData.map(o => o.offset);
+  const absOffsets = offsets.map(Math.abs);
+  const avgAbs = absOffsets.reduce((a,b)=>a+b,0) / absOffsets.length;
+  const avgSigned = offsets.reduce((a,b)=>a+b,0) / offsets.length;
+  const tolerance = beatPeriodMs * 0.5;
+  const score = Math.max(0, Math.round(100 * (1 - avgAbs / tolerance)));
+  const ahead = offsets.filter(o => o < 0).length;
+  const behind = offsets.filter(o => o >= 0).length;
+
+  analysisData = { onsetData, beatPeriodMs, score, avgAbs, avgSigned, ahead, behind };
+
+  const name = document.getElementById('student-name').value.trim() || 'Student';
+  const session = {
+    name,
+    score, bpm, beats: beatsPerBar,
+    avgAbs: Math.round(avgAbs),
+    ahead, behind,
+    onsets: onsetData.length,
+    date: new Date().toLocaleDateString(),
+    time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+  };
+  scoreHistory.push(session);
+  saveHistory();
+
+  drawTimeline(analysisData);
+  updateMetrics(analysisData);
+  showFeedback(analysisData);
+  renderHistory();
+
+  document.getElementById('analysis-card').style.display = '';
+  switchTab('timing');
+  setStatus('Analysis complete — ' + onsetData.length + ' note onsets detected.');
+  document.getElementById('analysis-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── Drawing ───────────────────────────────────────────────────────────
+function drawTimeline(d) {
+  const canvas = document.getElementById('timeline-canvas');
+  const W = canvas.parentElement.clientWidth || 640;
+  canvas.width = W * devicePixelRatio;
+  canvas.height = 160 * devicePixelRatio;
+  canvas.style.width = W + 'px';
+  canvas.style.height = '160px';
+  const c = canvas.getContext('2d');
+  c.scale(devicePixelRatio, devicePixelRatio);
+
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  c.fillStyle = dark ? '#1c1c1a' : '#f8f7f3';
+  c.fillRect(0, 0, W, 160);
+
+  const PL = 44, PR = 16, PT = 16, PB = 24;
+  const cW = W - PL - PR, cH = 160 - PT - PB;
+  const midY = PT + cH / 2;
+  const maxOff = d.beatPeriodMs / 2;
+
+  const pts = d.onsetData;
+  const minB = Math.min(...pts.map(p=>p.beatNum));
+  const maxB = Math.max(...pts.map(p=>p.beatNum));
+  const bRange = Math.max(1, maxB - minB);
+
+  // grid beat lines
+  c.strokeStyle = dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+  c.lineWidth = 0.5;
+  for (let b = minB; b <= maxB; b++) {
+    const x = PL + ((b - minB) / bRange) * cW;
+    c.beginPath(); c.moveTo(x, PT); c.lineTo(x, PT + cH); c.stroke();
+  }
+
+  // zero line
+  c.strokeStyle = dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+  c.lineWidth = 1;
+  c.setLineDash([4,3]);
+  c.beginPath(); c.moveTo(PL, midY); c.lineTo(PL + cW, midY); c.stroke();
+  c.setLineDash([]);
+
+  // axis labels
+  c.fillStyle = dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)';
+  c.font = '10px -apple-system, sans-serif';
+  c.textAlign = 'right';
+  c.fillText('ahead', PL - 4, PT + 10);
+  c.fillText('behind', PL - 4, PT + cH - 2);
+  c.fillText('+' + Math.round(maxOff) + 'ms', PL + cW, PT + 10);
+  c.fillText('-' + Math.round(maxOff) + 'ms', PL + cW, PT + cH - 2);
+
+  // axis label: Beat
+  c.textAlign = 'left';
+  c.fillText('Beat →', PL, PT + cH + 14);
+
+  // dots
+  for (const pt of pts) {
+    const x = PL + ((pt.beatNum - minB) / bRange) * cW;
+    const norm = pt.offset / maxOff;
+    const y = midY + norm * (cH / 2);
+    const ratio = Math.abs(pt.offset) / maxOff;
+    const color = ratio < 0.2 ? '#185FA5' : ratio < 0.45 ? '#BA7517' : '#A32D2D';
+
+    c.beginPath();
+    c.arc(
+      Math.max(PL + 5, Math.min(PL + cW - 5, x)),
+      Math.max(PT + 5, Math.min(PT + cH - 5, y)),
+      5, 0, Math.PI * 2
+    );
+    c.fillStyle = color;
+    c.globalAlpha = 0.85;
+    c.fill();
+    c.globalAlpha = 1;
+  }
+}
+
+function updateMetrics(d) {
+  const s = d.score;
+  const cl = s >= 75 ? 'good' : s >= 45 ? 'ok' : 'poor';
+  const sv = document.getElementById('score-val');
+  sv.textContent = s;
+  sv.className = 'metric-value ' + cl;
+  document.getElementById('avg-offset').textContent = Math.round(d.avgAbs) + 'ms';
+  document.getElementById('ahead-val').textContent = d.ahead;
+  document.getElementById('behind-val').textContent = d.behind;
+  const bar = document.getElementById('score-bar');
+  bar.style.width = s + '%';
+  bar.style.background = s >= 75 ? '#1D9E75' : s >= 45 ? '#BA7517' : '#A32D2D';
+}
+
+function showFeedback(d) {
+  const tip = document.getElementById('feedback-tip');
+  const s = d.score;
+  const signed = d.avgSigned;
+  let msg = '';
+  if (s >= 85) msg = '🎉 Excellent timing! You are locking in very tightly to the beat. Keep it up.';
+  else if (s >= 70) msg = '👍 Good timing. A few notes are drifting slightly — focus on the click and try to feel each beat before you play it.';
+  else if (s >= 50) msg = '🎯 Fair timing. Try slowing the BPM down and focus on one beat at a time until you feel the pulse more solidly.';
+  else msg = '⏱ Keep working on it. Try a slower tempo and focus on just playing one note per click until you feel consistently locked in.';
+  if (d.behind > d.ahead * 1.5) msg += ' You tend to play <strong>behind</strong> the beat — try to anticipate the click slightly earlier.';
+  else if (d.ahead > d.behind * 1.5) msg += ' You tend to play <strong>ahead</strong> of the beat — relax and wait a moment longer before each note.';
+  tip.innerHTML = msg;
+}
+
+// ── History ───────────────────────────────────────────────────────────
+function renderHistory() {
+  const chart = document.getElementById('history-chart');
+  const list = document.getElementById('session-list');
+  chart.innerHTML = ''; list.innerHTML = '';
+
+  const recent = scoreHistory.slice(-16);
+  for (const s of recent) {
+    const wrap = document.createElement('div');
+    wrap.className = 'h-bar-wrap';
+    const bar = document.createElement('div');
+    bar.className = 'h-bar';
+    bar.style.height = s.score + '%';
+    bar.style.background = s.score >= 75 ? '#1D9E75' : s.score >= 45 ? '#BA7517' : '#A32D2D';
+    bar.title = s.name + ': ' + s.score + ' — ' + s.date;
+    const lbl = document.createElement('div');
+    lbl.className = 'h-label';
+    lbl.textContent = s.score;
+    wrap.appendChild(bar); wrap.appendChild(lbl);
+    chart.appendChild(wrap);
+  }
+
+  if (!scoreHistory.length) {
+    list.innerHTML = '<div style="font-size:13px;color:var(--text3);padding:8px 0">No sessions yet.</div>';
+    return;
+  }
+  for (let i = scoreHistory.length - 1; i >= 0; i--) {
+    const s = scoreHistory[i];
+    const row = document.createElement('div');
+    row.className = 'session-row';
+    const cl = s.score >= 75 ? 'good' : s.score >= 45 ? 'ok' : 'poor';
+    row.innerHTML = `
+      <div>
+        <div style="font-size:14px;font-weight:500">${s.name}</div>
+        <div style="font-size:12px;color:var(--text3)">${s.date} ${s.time} &middot; ${s.bpm} BPM &middot; ${s.beats}/4</div>
+      </div>
+      <div class="session-score" style="color:var(--${cl === 'good' ? 'green' : cl === 'ok' ? 'amber' : 'red'})">${s.score}</div>
+    `;
+    list.appendChild(row);
+  }
+}
+
+function clearHistory() {
+  if (!confirm('Clear all session history?')) return;
+  scoreHistory = [];
+  saveHistory();
+  renderHistory();
+}
+
+function saveHistory() {
+  try { localStorage.setItem('bagpipe_trainer_history', JSON.stringify(scoreHistory)); } catch(e) {}
+}
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem('bagpipe_trainer_history');
+    if (raw) scoreHistory = JSON.parse(raw);
+  } catch(e) {}
+}
+
+// ── Export report ─────────────────────────────────────────────────────
+function exportReport() {
+  const name = document.getElementById('student-name').value.trim() || 'Student';
+  const sessions = scoreHistory.filter(s => s.name === name);
+  const all = scoreHistory;
+  const now = new Date().toLocaleString();
+
+  let rows = '';
+  for (let i = all.length - 1; i >= 0; i--) {
+    const s = all[i];
+    const color = s.score >= 75 ? '#1D9E75' : s.score >= 45 ? '#BA7517' : '#A32D2D';
+    rows += `<tr>
+      <td>${s.name}</td>
+      <td>${s.date} ${s.time}</td>
+      <td>${s.bpm} BPM</td>
+      <td>${s.beats}/4</td>
+      <td style="color:${color};font-weight:600">${s.score}</td>
+      <td>${s.avgAbs}ms</td>
+      <td>${s.onsets}</td>
+    </tr>`;
+  }
+
+  const best = sessions.length ? Math.max(...sessions.map(s=>s.score)) : '—';
+  const avg = sessions.length ? Math.round(sessions.map(s=>s.score).reduce((a,b)=>a+b,0)/sessions.length) : '—';
+  const trend = sessions.length >= 2
+    ? (sessions[sessions.length-1].score - sessions[0].score > 0 ? '↑ Improving' : '↓ Declining')
+    : '—';
+
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<title>Rhythm Report – ${name}</title>
+<style>
+  body { font-family: -apple-system, sans-serif; color: #1a1a18; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #6a6a64; font-size: 13px; margin-bottom: 2rem; }
+  .stats { display: flex; gap: 16px; margin-bottom: 2rem; flex-wrap: wrap; }
+  .stat { background: #f0efe9; border-radius: 8px; padding: 12px 18px; min-width: 100px; }
+  .stat-label { font-size: 11px; color: #8a8a84; margin-bottom: 2px; }
+  .stat-value { font-size: 22px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; border-bottom: 1.5px solid #d3d1c7; font-size: 11px; text-transform: uppercase; color: #6a6a64; }
+  td { padding: 8px 10px; border-bottom: 0.5px solid #e8e7e1; }
+  tr:last-child td { border-bottom: none; }
+  footer { margin-top: 2rem; font-size: 11px; color: #8a8a84; }
+  @media print { body { margin: 0; } }
+</style></head><body>
+<h1>Rhythm Accuracy Report</h1>
+<div class="sub">Generated ${now}</div>
+<div class="stats">
+  <div class="stat"><div class="stat-label">Student</div><div class="stat-value" style="font-size:16px">${name}</div></div>
+  <div class="stat"><div class="stat-label">Sessions</div><div class="stat-value">${sessions.length}</div></div>
+  <div class="stat"><div class="stat-label">Best score</div><div class="stat-value">${best}</div></div>
+  <div class="stat"><div class="stat-label">Average</div><div class="stat-value">${avg}</div></div>
+  <div class="stat"><div class="stat-label">Trend</div><div class="stat-value" style="font-size:16px">${trend}</div></div>
+</div>
+<h2 style="font-size:15px;margin-bottom:0.75rem">All sessions</h2>
+<table>
+  <thead><tr><th>Name</th><th>Date &amp; time</th><th>Tempo</th><th>Time sig</th><th>Score</th><th>Avg offset</th><th>Notes detected</th></tr></thead>
+  <tbody>${rows}</tbody>
+</table>
+<footer>Bagpipe Rhythm Trainer &mdash; bagpipe-rhythm-trainer.html</footer>
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rhythm-report-' + name.toLowerCase().replace(/\s+/g, '-') + '.html';
+  a.click();
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.getElementById('view-timing').style.display = name === 'timing' ? '' : 'none';
+  document.getElementById('view-history').style.display = name === 'history' ? '' : 'none';
+  document.getElementById('tab-timing').className = 'tab' + (name === 'timing' ? ' active' : '');
+  document.getElementById('tab-history').className = 'tab' + (name === 'history' ? ' active' : '');
+  if (name === 'history') renderHistory();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+loadHistory();
+window.addEventListener('resize', () => { if (analysisData) drawTimeline(analysisData); });
+</script>
+</body>
+</html>
